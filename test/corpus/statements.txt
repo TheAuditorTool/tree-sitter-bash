@@ -1739,6 +1739,197 @@ time ( cd tests && sh run-tests.sh )
           (word))))))
 
 ================================================================================
+Coprocesses with a compound command
+================================================================================
+
+coproc NAME { read -r line; echo "$line"; }
+coproc { echo a; }
+coproc NAME ( exec cat )
+coproc NAME while read -r line; do echo "$line"; done
+coproc NAME (( x++ ))
+
+--------------------------------------------------------------------------------
+
+(program
+  (coproc_statement
+    name: (variable_name)
+    body: (compound_statement
+      (command
+        name: (command_name
+          (word))
+        argument: (word)
+        argument: (word))
+      (command
+        name: (command_name
+          (word))
+        argument: (string
+          (simple_expansion
+            (variable_name))))))
+  (coproc_statement
+    body: (compound_statement
+      (command
+        name: (command_name
+          (word))
+        argument: (word))))
+  (coproc_statement
+    name: (variable_name)
+    body: (subshell
+      (command
+        name: (command_name
+          (word))
+        argument: (word))))
+  (coproc_statement
+    name: (variable_name)
+    body: (while_statement
+      condition: (command
+        name: (command_name
+          (word))
+        argument: (word)
+        argument: (word))
+      body: (do_group
+        (command
+          name: (command_name
+            (word))
+          argument: (string
+            (simple_expansion
+              (variable_name)))))))
+  (coproc_statement
+    name: (variable_name)
+    body: (compound_statement
+      (postfix_expression
+        (variable_name)))))
+
+================================================================================
+Coprocesses with a simple command
+================================================================================
+
+coproc cat
+coproc NAME cat -n
+coproc x=1
+coproc local x
+echo coproc
+
+--------------------------------------------------------------------------------
+
+(program
+  (coproc_statement
+    body: (command
+      name: (command_name
+        (word))))
+  (coproc_statement
+    body: (command
+      name: (command_name
+        (word))
+      argument: (word)
+      argument: (word)))
+  (coproc_statement
+    body: (variable_assignment
+      name: (variable_name)
+      value: (number)))
+  (coproc_statement
+    body: (declaration_command
+      (variable_name)))
+  (command
+    name: (command_name
+      (word))
+    argument: (word)))
+
+================================================================================
+Coprocesses in pipelines, lists and redirected statements
+================================================================================
+
+coproc cat | wc -l
+coproc cat && echo started
+coproc NAME { cat; } 2>/dev/null
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (coproc_statement
+      body: (command
+        name: (command_name
+          (word))))
+    (command
+      name: (command_name
+        (word))
+      argument: (word)))
+  (list
+    (coproc_statement
+      body: (command
+        name: (command_name
+          (word))))
+    (command
+      name: (command_name
+        (word))
+      argument: (word)))
+  (redirected_statement
+    body: (coproc_statement
+      name: (variable_name)
+      body: (compound_statement
+        (command
+          name: (command_name
+            (word)))))
+    redirect: (file_redirect
+      descriptor: (file_descriptor)
+      destination: (word))))
+
+================================================================================
+Coprocesses in a function body
+================================================================================
+
+f() {
+  coproc R { cat; }
+  echo hi >&"${R[1]}"
+  read -r line <&"${R[0]}"
+}
+
+--------------------------------------------------------------------------------
+
+(program
+  (function_definition
+    name: (word)
+    body: (compound_statement
+      (coproc_statement
+        name: (variable_name)
+        body: (compound_statement
+          (command
+            name: (command_name
+              (word)))))
+      (redirected_statement
+        body: (command
+          name: (command_name
+            (word))
+          argument: (word))
+        redirect: (file_redirect
+          destination: (string
+            (expansion
+              (subscript
+                name: (variable_name)
+                index: (number))))))
+      (redirected_statement
+        body: (command
+          name: (command_name
+            (word))
+          argument: (word)
+          argument: (word))
+        redirect: (file_redirect
+          destination: (string
+            (expansion
+              (subscript
+                name: (variable_name)
+                index: (number)))))))))
+
+================================================================================
+Coprocesses without a command
+:error
+================================================================================
+
+coproc
+
+--------------------------------------------------------------------------------
+
+================================================================================
 Function definitions
 ================================================================================
 

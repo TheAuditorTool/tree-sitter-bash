@@ -112,6 +112,10 @@
         "named": true
       },
       {
+        "type": "coproc_statement",
+        "named": true
+      },
+      {
         "type": "declaration_command",
         "named": true
       },
@@ -1009,6 +1013,80 @@
           "named": true
         }
       ]
+    }
+  },
+  {
+    "type": "coproc_statement",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "c_style_for_statement",
+            "named": true
+          },
+          {
+            "type": "case_statement",
+            "named": true
+          },
+          {
+            "type": "command",
+            "named": true
+          },
+          {
+            "type": "compound_statement",
+            "named": true
+          },
+          {
+            "type": "declaration_command",
+            "named": true
+          },
+          {
+            "type": "for_statement",
+            "named": true
+          },
+          {
+            "type": "if_statement",
+            "named": true
+          },
+          {
+            "type": "subshell",
+            "named": true
+          },
+          {
+            "type": "test_command",
+            "named": true
+          },
+          {
+            "type": "unset_command",
+            "named": true
+          },
+          {
+            "type": "variable_assignment",
+            "named": true
+          },
+          {
+            "type": "variable_assignments",
+            "named": true
+          },
+          {
+            "type": "while_statement",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "variable_name",
+            "named": true
+          }
+        ]
+      }
     }
   },
   {
@@ -2730,6 +2808,10 @@
     "type": "comment",
     "named": true,
     "extra": true
+  },
+  {
+    "type": "coproc",
+    "named": false
   },
   {
     "type": "declare",

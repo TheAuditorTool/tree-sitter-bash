@@ -11,6 +11,7 @@
 
 [
   "case"
+  "coproc"
   "do"
   "done"
   "elif"
