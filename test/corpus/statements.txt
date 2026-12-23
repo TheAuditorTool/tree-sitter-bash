@@ -38,6 +38,119 @@ cat baz | head -n 1
       argument: (number))))
 
 ================================================================================
+Pipelines followed by a redirected command on the next line
+================================================================================
+
+a | b | c
+d x 2>/dev/null
+a | b
+d x 2>/dev/null
+a | b | c
+d x
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (command
+      name: (command_name
+        (word)))
+    (command
+      name: (command_name
+        (word)))
+    (command
+      name: (command_name
+        (word))))
+  (redirected_statement
+    body: (command
+      name: (command_name
+        (word))
+      argument: (word))
+    redirect: (file_redirect
+      descriptor: (file_descriptor)
+      destination: (word)))
+  (pipeline
+    (command
+      name: (command_name
+        (word)))
+    (command
+      name: (command_name
+        (word))))
+  (redirected_statement
+    body: (command
+      name: (command_name
+        (word))
+      argument: (word))
+    redirect: (file_redirect
+      descriptor: (file_descriptor)
+      destination: (word)))
+  (pipeline
+    (command
+      name: (command_name
+        (word)))
+    (command
+      name: (command_name
+        (word)))
+    (command
+      name: (command_name
+        (word))))
+  (command
+    name: (command_name
+      (word))
+    argument: (word)))
+
+================================================================================
+Pipelines followed by a list or a heredoc on the next line
+================================================================================
+
+a | b | c
+d x && e
+a | b | c
+d <<'EOF'
+x
+EOF
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (command
+      name: (command_name
+        (word)))
+    (command
+      name: (command_name
+        (word)))
+    (command
+      name: (command_name
+        (word))))
+  (list
+    (command
+      name: (command_name
+        (word))
+      argument: (word))
+    (command
+      name: (command_name
+        (word))))
+  (pipeline
+    (command
+      name: (command_name
+        (word)))
+    (command
+      name: (command_name
+        (word)))
+    (command
+      name: (command_name
+        (word))))
+  (redirected_statement
+    body: (command
+      name: (command_name
+        (word)))
+    redirect: (heredoc_redirect
+      (heredoc_start)
+      (heredoc_body)
+      (heredoc_end))))
+
+================================================================================
 Lists
 ================================================================================
 
@@ -1626,6 +1739,197 @@ time ( cd tests && sh run-tests.sh )
           (word))))))
 
 ================================================================================
+Coprocesses with a compound command
+================================================================================
+
+coproc NAME { read -r line; echo "$line"; }
+coproc { echo a; }
+coproc NAME ( exec cat )
+coproc NAME while read -r line; do echo "$line"; done
+coproc NAME (( x++ ))
+
+--------------------------------------------------------------------------------
+
+(program
+  (coproc_statement
+    name: (variable_name)
+    body: (compound_statement
+      (command
+        name: (command_name
+          (word))
+        argument: (word)
+        argument: (word))
+      (command
+        name: (command_name
+          (word))
+        argument: (string
+          (simple_expansion
+            (variable_name))))))
+  (coproc_statement
+    body: (compound_statement
+      (command
+        name: (command_name
+          (word))
+        argument: (word))))
+  (coproc_statement
+    name: (variable_name)
+    body: (subshell
+      (command
+        name: (command_name
+          (word))
+        argument: (word))))
+  (coproc_statement
+    name: (variable_name)
+    body: (while_statement
+      condition: (command
+        name: (command_name
+          (word))
+        argument: (word)
+        argument: (word))
+      body: (do_group
+        (command
+          name: (command_name
+            (word))
+          argument: (string
+            (simple_expansion
+              (variable_name)))))))
+  (coproc_statement
+    name: (variable_name)
+    body: (compound_statement
+      (postfix_expression
+        (variable_name)))))
+
+================================================================================
+Coprocesses with a simple command
+================================================================================
+
+coproc cat
+coproc NAME cat -n
+coproc x=1
+coproc local x
+echo coproc
+
+--------------------------------------------------------------------------------
+
+(program
+  (coproc_statement
+    body: (command
+      name: (command_name
+        (word))))
+  (coproc_statement
+    body: (command
+      name: (command_name
+        (word))
+      argument: (word)
+      argument: (word)))
+  (coproc_statement
+    body: (variable_assignment
+      name: (variable_name)
+      value: (number)))
+  (coproc_statement
+    body: (declaration_command
+      (variable_name)))
+  (command
+    name: (command_name
+      (word))
+    argument: (word)))
+
+================================================================================
+Coprocesses in pipelines, lists and redirected statements
+================================================================================
+
+coproc cat | wc -l
+coproc cat && echo started
+coproc NAME { cat; } 2>/dev/null
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (coproc_statement
+      body: (command
+        name: (command_name
+          (word))))
+    (command
+      name: (command_name
+        (word))
+      argument: (word)))
+  (list
+    (coproc_statement
+      body: (command
+        name: (command_name
+          (word))))
+    (command
+      name: (command_name
+        (word))
+      argument: (word)))
+  (redirected_statement
+    body: (coproc_statement
+      name: (variable_name)
+      body: (compound_statement
+        (command
+          name: (command_name
+            (word)))))
+    redirect: (file_redirect
+      descriptor: (file_descriptor)
+      destination: (word))))
+
+================================================================================
+Coprocesses in a function body
+================================================================================
+
+f() {
+  coproc R { cat; }
+  echo hi >&"${R[1]}"
+  read -r line <&"${R[0]}"
+}
+
+--------------------------------------------------------------------------------
+
+(program
+  (function_definition
+    name: (word)
+    body: (compound_statement
+      (coproc_statement
+        name: (variable_name)
+        body: (compound_statement
+          (command
+            name: (command_name
+              (word)))))
+      (redirected_statement
+        body: (command
+          name: (command_name
+            (word))
+          argument: (word))
+        redirect: (file_redirect
+          destination: (string
+            (expansion
+              (subscript
+                name: (variable_name)
+                index: (number))))))
+      (redirected_statement
+        body: (command
+          name: (command_name
+            (word))
+          argument: (word)
+          argument: (word))
+        redirect: (file_redirect
+          destination: (string
+            (expansion
+              (subscript
+                name: (variable_name)
+                index: (number)))))))))
+
+================================================================================
+Coprocesses without a command
+:error
+================================================================================
+
+coproc
+
+--------------------------------------------------------------------------------
+
+================================================================================
 Function definitions
 ================================================================================
 
@@ -2029,6 +2333,182 @@ if (echo $BASHPID; true); then echo $BASHPID; fi
         (word))
       (simple_expansion
         (variable_name)))))
+
+================================================================================
+Multiple variable assignments as command prefix (same line)
+================================================================================
+
+a=1 b=2 cmd arg
+
+--------------------------------------------------------------------------------
+
+(program
+  (command
+    (variable_assignment
+      (variable_name)
+      (number))
+    (variable_assignment
+      (variable_name)
+      (number))
+    (command_name
+      (word))
+    (word)))
+
+================================================================================
+Multiple variable assignments followed by if statement
+================================================================================
+
+a=1 b=2
+if true; then :; fi
+
+--------------------------------------------------------------------------------
+
+(program
+  (variable_assignments
+    (variable_assignment
+      (variable_name)
+      (number))
+    (variable_assignment
+      (variable_name)
+      (number)))
+  (if_statement
+    (command
+      (command_name
+        (word)))
+    (command
+      (command_name
+        (word)))))
+
+================================================================================
+Multiple variable assignments followed by a command on the next line
+================================================================================
+
+a=1 b=2
+true
+
+--------------------------------------------------------------------------------
+
+(program
+  (variable_assignments
+    (variable_assignment
+      (variable_name)
+      (number))
+    (variable_assignment
+      (variable_name)
+      (number)))
+  (command
+    (command_name
+      (word))))
+
+================================================================================
+Multiple variable assignments followed by a command inside a brace group
+================================================================================
+
+{ a=1 b=2
+  true; }
+
+--------------------------------------------------------------------------------
+
+(program
+  (compound_statement
+    (variable_assignments
+      (variable_assignment
+        (variable_name)
+        (number))
+      (variable_assignment
+        (variable_name)
+        (number)))
+    (command
+      (command_name
+        (word)))))
+
+================================================================================
+Assignments before an if statement in an Autoconf-style function
+================================================================================
+
+f() {
+  a=1 b=2
+  if test "$x" = yes; then
+    :
+  else
+    :
+  fi
+}
+
+--------------------------------------------------------------------------------
+
+(program
+  (function_definition
+    (word)
+    (compound_statement
+      (variable_assignments
+        (variable_assignment
+          (variable_name)
+          (number))
+        (variable_assignment
+          (variable_name)
+          (number)))
+      (if_statement
+        (command
+          (command_name
+            (word))
+          (string
+            (simple_expansion
+              (variable_name)))
+          (word)
+          (word))
+        (command
+          (command_name
+            (word)))
+        (else_clause
+          (command
+            (command_name
+              (word))))))))
+
+================================================================================
+Assignments before elif in an Autoconf-style loop
+================================================================================
+
+a= b=
+for x in $list; do
+  if test $b; then
+    a= b=
+  elif test $a; then :; fi
+done
+
+--------------------------------------------------------------------------------
+
+(program
+  (variable_assignments
+    (variable_assignment
+      (variable_name))
+    (variable_assignment
+      (variable_name)))
+  (for_statement
+    (variable_name)
+    (simple_expansion
+      (variable_name))
+    (do_group
+      (if_statement
+        (command
+          (command_name
+            (word))
+          (simple_expansion
+            (variable_name)))
+        (variable_assignments
+          (variable_assignment
+            (variable_name))
+          (variable_assignment
+            (variable_name)))
+        (elif_clause
+          (command
+            (command_name
+              (word))
+            (simple_expansion
+              (variable_name)))
+          (command
+            (command_name
+              (word))))))))
 
 ================================================================================
 While condition with subshell

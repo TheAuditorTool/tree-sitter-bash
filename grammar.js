@@ -51,7 +51,7 @@ module.exports = grammar({
     [$.redirected_statement, $.command],
     [$.redirected_statement, $.command_substitution],
     [$.function_definition, $.command_name],
-    [$.pipeline],
+    [$.coproc_statement, $.command],
   ],
 
   inline: $ => [
@@ -150,6 +150,7 @@ module.exports = grammar({
       $.unset_command,
       $.test_command,
       $.negated_command,
+      $.coproc_statement,
       $.for_statement,
       $.c_style_for_statement,
       $.while_statement,
@@ -170,6 +171,7 @@ module.exports = grammar({
       $.unset_command,
       $.test_command,
       $.negated_command,
+      $.coproc_statement,
       $.for_statement,
       $.c_style_for_statement,
       $.while_statement,
@@ -417,10 +419,10 @@ module.exports = grammar({
 
     pipeline: $ => prec.right(seq(
       $._statement_not_pipeline,
-      repeat1(seq(
+      repeat1(prec.left(seq(
         choice('|', '|&'),
         $._statement_not_pipeline,
-      )),
+      ))),
     )),
 
     list: $ => prec.left(-1, seq(
@@ -438,6 +440,32 @@ module.exports = grammar({
         prec(1, $.variable_assignment),
         $.test_command,
         $.subshell,
+      ),
+    ),
+
+    coproc_statement: $ => seq(
+      'coproc',
+      choice(
+        prec(1, seq(
+          optional(field('name', alias($.word, $.variable_name))),
+          field('body', choice(
+            $.compound_statement,
+            $.subshell,
+            $.for_statement,
+            $.c_style_for_statement,
+            $.while_statement,
+            $.if_statement,
+            $.case_statement,
+          )),
+        )),
+        field('body', choice(
+          $.command,
+          $.declaration_command,
+          $.unset_command,
+          $.test_command,
+          $.variable_assignment,
+          $.variable_assignments,
+        )),
       ),
     ),
 
@@ -519,7 +547,7 @@ module.exports = grammar({
       )),
     ),
 
-    variable_assignments: $ => seq($.variable_assignment, repeat1($.variable_assignment)),
+    variable_assignments: $ => prec.dynamic(1, seq($.variable_assignment, repeat1($.variable_assignment))),
 
     subscript: $ => seq(
       field('name', $.variable_name),
